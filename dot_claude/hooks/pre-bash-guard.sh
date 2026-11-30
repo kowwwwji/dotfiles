@@ -172,9 +172,11 @@ if [ -z "$reason" ]; then
   gh_api_segs=$(printf '%s' "$scrubbed" | grep -Eo 'gh[[:space:]]+api([[:space:]][^|;&]*)?')
   while IFS= read -r s; do
     [ -n "$s" ] || continue
-    m=$(printf '%s' "$s" | sed -nE 's/.*(-X[[:space:]]*|--method[[:space:]=]+)([A-Za-z]+).*/\2/p' | tr '[:lower:]' '[:upper:]')
-    if [ -n "$m" ]; then
-      case "$m" in GET|HEAD) ;; *) reason='gh api によるリモートへの書き込み' ;; esac
+    # -X/--method は独立したオプションのときだけ数える（パス中の "foo-XGET" 等で
+    # 判定を上書きされないように）。GET/HEAD 以外が 1 つでもあれば書き込み。
+    ms=$(printf '%s' "$s" | grep -Eo '[[:space:]](-X[[:space:]]*|--method([[:space:]]+|=))[A-Za-z]+' | sed -E 's/.*[[:space:]=X]//' | tr '[:lower:]' '[:upper:]')
+    if [ -n "$ms" ]; then
+      printf '%s\n' "$ms" | grep -Evq '^(GET|HEAD)$' && reason='gh api によるリモートへの書き込み'
     elif printf '%s' "$s" | grep -Eq '[[:space:]](-[fF]|--field|--raw-field|--input)([[:space:]=]|[^[:space:]-]|$)'; then
       if printf '%s' "$s" | grep -Eq 'api[[:space:]]+graphql'; then
         printf '%s' "$cmd" | grep -Eq 'mutation|=@' && reason='gh api graphql による書き込み'
