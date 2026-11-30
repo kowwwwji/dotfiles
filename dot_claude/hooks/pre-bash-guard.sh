@@ -163,7 +163,30 @@ check() {
 gh_end='([[:space:];&|)]|$)'
 check "gh[[:space:]]+(pr|release|repo|gist|label|secret|variable|workflow|run)[[:space:]]+(create|merge|close|reopen|comment|edit|ready|review|delete|archive|rename|fork|set|run|enable|disable|cancel|rerun|lock|unlock|transfer|pin|unpin|upload)${gh_end}" 'gh によるリモートへの書き込み'
 check "gh[[:space:]]+issue[[:space:]]+(delete|lock|unlock|transfer|pin|unpin)${gh_end}" 'gh によるリモートへの書き込み'
-check 'gh[[:space:]]+api[^|;&]*(-X|--method)[[:space:]]*(POST|PUT|PATCH|DELETE)' 'gh api によるリモートへの書き込み'
+# gh api はメソッド指定が無くてもフィールド（-f/-F/--field/--raw-field/--input）を渡すと
+# 自動で POST になるため、-X だけ見ると書き込みを見逃す。メソッドを明示したら GET/HEAD
+# 以外を、明示が無ければフィールドの有無を書き込みとみなす。graphql はクエリでも
+# フィールドを使うので、本文（scrub 前の $cmd）に mutation があるか、クエリを
+# ファイル（=@path）から読む（中身を検査できない）ときだけ書き込みとみなす。
+if [ -z "$reason" ]; then
+  gh_api_segs=$(printf '%s' "$scrubbed" | grep -Eo 'gh[[:space:]]+api([[:space:]][^|;&]*)?')
+  while IFS= read -r s; do
+    [ -n "$s" ] || continue
+    m=$(printf '%s' "$s" | sed -nE 's/.*(-X[[:space:]]*|--method[[:space:]=]+)([A-Za-z]+).*/\2/p' | tr '[:lower:]' '[:upper:]')
+    if [ -n "$m" ]; then
+      case "$m" in GET|HEAD) ;; *) reason='gh api によるリモートへの書き込み' ;; esac
+    elif printf '%s' "$s" | grep -Eq '[[:space:]](-[fF]|--field|--raw-field|--input)([[:space:]=]|[^[:space:]-]|$)'; then
+      if printf '%s' "$s" | grep -Eq 'api[[:space:]]+graphql'; then
+        printf '%s' "$cmd" | grep -Eq 'mutation|=@' && reason='gh api graphql による書き込み'
+      else
+        reason='gh api によるリモートへの書き込み（フィールド指定で自動的に POST）'
+      fi
+    fi
+    [ -z "$reason" ] || break
+  done <<EOF
+$gh_api_segs
+EOF
+fi
 check 'git[[:space:]]+reset[[:space:]]+--hard'                'git reset --hard（変更の破棄）'
 check 'git[[:space:]]+clean[[:space:]]+-'                     'git clean（未追跡ファイルの削除）'
 check 'git[[:space:]]+branch[[:space:]]+(-[[:alnum:]]*D|--delete[[:space:]]+--force)' 'git branch -D（マージ確認なしのブランチ削除）'
