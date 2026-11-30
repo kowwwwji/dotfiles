@@ -23,6 +23,8 @@ cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty')
 # 検査する側に倒す（fail-closed）。
 # heredoc をシェルに渡す形（bash <<EOF 等）も本文が実行されるので残す。
 # トレードオフ: `sh -c "rm -rf ..."` のようにクォートの中身を実行する形は検知しない。
+# python3 / node 等に渡す heredoc の本文も検査しない。本文の文字列に rm 等があるだけで
+# 誤検知になる一方、shutil.rmtree のようなインタプリタ内の削除はどのみち検知できないため。
 # LC_ALL=C: 見るのは ASCII の記号だけなのでバイト単位で足り、長いコマンドでも速い。
 tokenize() {
   printf '%s' "$cmd" | LC_ALL=C awk -v mode="$1" '
