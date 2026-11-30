@@ -97,6 +97,9 @@ chezmoi の自動変換ではなく、`dot_claude/` を明示的に `~/.claude/`
 > 既存 hook スクリプト（notify.sh / ask-notify.sh / stop.sh）内の追記の**2経路**から書かれる。
 > 状態遷移を変えるときは両方を確認する（どこに置くかの Why は各追記箇所のコメントが正）。
 
+> hooks の検証: `pre-bash-guard.sh` は ask のたびに通知を出す。コマンドを再生して試すときは、
+> 何もしない `terminal-notifier` を置いたディレクトリを PATH の先頭に足して実行する。
+
 新ファイルを追加したら、**作業中のPCにも今すぐ symlink を張る**（init.sh は再実行しない限り
 効かないため）。例: `ln -nfs "$PWD/.tmux/foo.sh" "$HOME/.tmux/foo.sh"`
 
