@@ -174,12 +174,18 @@ if [ -z "$reason" ]; then
     [ -n "$s" ] || continue
     # -X/--method は独立したオプションのときだけ数える（パス中の "foo-XGET" 等で
     # 判定を上書きされないように）。GET/HEAD 以外が 1 つでもあれば書き込み。
-    ms=$(printf '%s' "$s" | grep -Eo '[[:space:]](-X[[:space:]]*|--method([[:space:]]+|=))[A-Za-z]+' | sed -E 's/.*[[:space:]=X]//' | tr '[:lower:]' '[:upper:]')
-    if [ -n "$ms" ]; then
+    # 値がリテラルの GET/HEAD と読めないもの（クォートで scrub された値・$VAR 等）は
+    # 書き込みとみなす（fail-closed）。
+    if printf '%s' "$s" | grep -Eq '[[:space:]](-[[:alpha:]]*X|--method)'; then
+      ms=$(printf '%s' "$s" | grep -Eo '[[:space:]](-[[:alpha:]]*X[[:space:]]*|--method([[:space:]]+|=))[^[:space:]]*' | sed -E 's/^[[:space:]]*(-[[:alpha:]]*X[[:space:]]*|--method([[:space:]]+|=))//' | tr '[:lower:]' '[:upper:]')
       printf '%s\n' "$ms" | grep -Evq '^(GET|HEAD)$' && reason='gh api によるリモートへの書き込み'
-    elif printf '%s' "$s" | grep -Eq '[[:space:]](-[fF]|--field|--raw-field|--input)([[:space:]=]|[^[:space:]-]|$)'; then
+    # 短いフラグはまとめて書ける（-iF a=b）ので、f/F を含む短いフラグ群も見る。
+    elif printf '%s' "$s" | grep -Eq '[[:space:]](-[[:alpha:]]*[fF]|--field|--raw-field|--input)([[:space:]=]|[^[:space:]-]|$)'; then
       if printf '%s' "$s" | grep -Eq 'api[[:space:]]+graphql'; then
-        printf '%s' "$cmd" | grep -Eq 'mutation|=@' && reason='gh api graphql による書き込み'
+        # 中身を検査できるリテラルのクエリで mutation が無いときだけ通す。ファイル（@）・
+        # 標準入力（--input）・変数やコマンド置換で渡すクエリは書き込みとみなす。
+        { printf '%s' "$cmd" | grep -Eq 'mutation|@|\$|`' || printf '%s' "$s" | grep -Eq -- '--input'; } \
+          && reason='gh api graphql による書き込み'
       else
         reason='gh api によるリモートへの書き込み（フィールド指定で自動的に POST）'
       fi
