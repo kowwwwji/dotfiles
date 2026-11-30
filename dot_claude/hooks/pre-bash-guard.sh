@@ -41,7 +41,7 @@ tokenize() {
       start = i; np0 = np
       h = i - 2
       while (h >= 1 && substr(buf, h, 1) != "\n") h--
-      toshell = (substr(buf, h + 1, i - h - 2) ~ /(^|[^A-Za-z0-9_.\/-])(sh|bash|zsh|dash|ksh|ssh|eval|source)([^A-Za-z0-9_-]|$)/)
+      toshell = (substr(buf, h + 1, i - h - 2) ~ /(^|[^A-Za-z0-9_.-])(sh|bash|zsh|dash|ksh|ssh|eval|source)([^A-Za-z0-9_-]|$)/)
       for (k = 1; k <= nh; k++) {
         found = 0; bstart = i; dl = length(hd[k])
         if (!hdash[k]) {
@@ -235,6 +235,7 @@ if [ -z "$reason" ] && printf '%s' "$scrubbed" | grep -Eq '(^|[[:space:];&|(`])r
       sub(/.*\//, "", base)
       parent = substr(t, 1, length(t) - length(base) - 1)
       if (parent == "" || parent == home) return 0
+      if (index(t, "{")) return 0   # ブレース展開は別のパスに化ける（src{,/node_modules} → src）
       return base ~ /^(DerivedData.*|\.build|\.playwright-mcp|node_modules|__pycache__|\.pytest_cache)$/
     }
 
