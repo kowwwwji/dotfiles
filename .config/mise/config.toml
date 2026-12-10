@@ -10,7 +10,9 @@ minimum_release_age_excludes = ["github:kowwwwji/gh-board"]
 # パイプラインから provenance なしで公開される（上流 README の Publish 節）。以前の
 # GitHub Actions 公開版より信頼度が下がったと aube の trust policy に毎回止められるため、
 # 公開元が変わらない限りパッケージ単位で除外する（バージョン指定だと puppeteer 更新ごとに再発する）
-"npm:@mermaid-js/mermaid-cli" = { version = "latest", trust_policy_excludes = ["chromium-bidi"] }
+"npm:@mermaid-js/mermaid-cli" = { version = "latest", trust_policy_excludes = [
+  "chromium-bidi",
+] }
 
 # gh 拡張（mise の github バックエンドで GitHub Releases の単体バイナリとして取得）
 # gh 本体には拡張の宣言的管理（Brewfile 相当）が無く Homebrew にも formula が無いため、
@@ -24,3 +26,12 @@ minimum_release_age_excludes = ["github:kowwwwji/gh-board"]
 # fork の `fork` ブランチから `vX.Y.Z-fork.N` を tag して release する。
 "github:kowwwwji/gh-board" = { version = "latest", bin = "gh-board" }
 "github:github/gh-stack" = { version = "latest", bin = "gh-stack" }
+
+# lean系
+elan = { version = "latest", postinstall = "elan-init -y --no-modify-path --default-toolchain stable" }
+
+[tool_alias]
+elan = "github:leanprover/elan"
+
+[env]
+_.path = ["~/.elan/bin"]
