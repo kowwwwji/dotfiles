@@ -199,6 +199,19 @@ if [[ ! -x "${HOME}/.local/bin/terminal-browser" ]]; then
   curl -fsSL https://terminal-browser.sh/install | bash
 fi
 
+# iOS シミュレータ: Xcode 本体（Brewfile の mas）にはランタイムが付かないので別に入れる。
+# 無いと iOS 向けのビルドは通っても、シミュレータで起動して確かめられない。
+# 注: 8GB 前後のダウンロード。入っていれば何もしない（更新は Xcode 側に任せる）。
+#     Xcode が未導入・ライセンス未同意のうちは xcodebuild が失敗するのでスキップし、
+#     Xcode を一度開いて同意したあとに init.sh を再実行すれば入る。
+if xcodebuild -version >/dev/null 2>&1; then
+  if ! xcrun simctl list runtimes 2>/dev/null | grep -q '^iOS '; then
+    xcodebuild -downloadPlatform iOS
+  fi
+else
+  echo "Xcode が使えないため iOS シミュレータの導入をスキップ（Xcode を開いてライセンスに同意したあと再実行してください）"
+fi
+
 # archify: アーキテクチャ図を生成する Claude Code の skill（https://github.com/tt-a1i/archify）
 # 注: ~/.claude/skills は dot_claude/skills への symlink のため実体がリポジトリ内に落ちるが、
 #     追跡しない（理由は .gitignore 参照）。各PCでここから導入し、更新はツール側に任せる
