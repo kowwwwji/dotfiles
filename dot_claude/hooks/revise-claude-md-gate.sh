@@ -27,10 +27,22 @@ if grep -qE '"skill":"(claude-md-management:)?revise-claude-md"|<command-name>/r
   exit 0
 fi
 
-# 作業の痕跡: Edit/Write 系ツール、または Bash 経由の git commit
-if ! grep -qE '"name":"(Edit|Write|NotebookEdit)"|git commit' "$transcript"; then
-  exit 0
-fi
+# 作業の痕跡: Edit/Write 系ツール、または Bash 経由の git commit。
+# assistant のツール呼び出しだけを見る。transcript には system-reminder やツール出力も
+# 記録され、毎セッション注入されるコミット署名の指示文などに「git commit」が現れるため、
+# 全文への文字列一致では読み取りだけのセッションでも止めてしまう。
+# grep で候補行に絞ってから jq に渡す（全行を jq で読むと長い transcript で遅い）。
+# fromjson? は壊れた行を読み飛ばすため。
+# git commit はコマンドとして書かれたものだけを拾う（grep の検索語などの言及は除く）。
+# env・変数代入などの前置きと、git 自体のオプションは挟まってよい。
+worked=$(grep -E '"name":"(Edit|Write|NotebookEdit|Bash)"' "$transcript" | jq -R -n '
+  "(^|[;&|({!\\n]|\\b(then|do|else)\\s)\\s*((env|command|sudo|exec)\\s+|[A-Za-z_]\\w*=\\S*\\s+)*"
+  + "git( -[Cc] \\S+| --[a-z-]+(=\\S+)?)* commit(\\s|$)" as $commit
+  | any(inputs | fromjson? | select(.type == "assistant") | .message.content[]?
+        | select(.type == "tool_use");
+        (.name | IN("Edit", "Write", "NotebookEdit"))
+        or (.name == "Bash" and ((.input.command // "") | test($commit))))')
+[ "$worked" = "true" ] || exit 0
 
 touch "$marker"
 jq -n '{
