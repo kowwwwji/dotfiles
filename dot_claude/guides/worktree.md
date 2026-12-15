@@ -12,6 +12,9 @@
   Linear にあれば ID を説明の前に入れる（例: `fix/MOV-677-settings-sync`）。
   Linear はブランチ名中の ID で issue へ自動リンクする。`gwq-window` が tmux の
   window 名にブランチ名をそのまま使うため、説明は短く保つ。
+- **`gwq add -b <branch>` に起点（`origin/main` など）を渡さない**。2 つ目の引数は
+  置き場所として解釈される。最新の main から始めるときは、作成後に worktree 内で
+  `git reset --hard origin/main` する。
 - パスは `gwq get <branch>` で解決する。
 - Claude Code セッションを worktree へ移すときは EnterWorktree を `path` 指定
   （`gwq get` の結果）で使う。Bash の `cd` はハーネスが元のディレクトリへ戻すため
