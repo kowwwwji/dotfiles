@@ -25,3 +25,5 @@ Brewfile/Brewfile*.lock.json
 /dot_claude/skills/archify
 # claude.ai が自動同期するスキル束も追跡しない（claude.ai 側が正・アカウント連携で自動配布）
 /dot_claude/skills/synced
+# 削除された skill の退避物が置かれるため追跡しない
+/dot_claude/skills/.trash
