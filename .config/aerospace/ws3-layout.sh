@@ -1,9 +1,7 @@
 #!/bin/sh
 
-# WS3（縦置き PL2390）を既定配置に組み直す:
-#   上段 = Dayo（予定と Todo を 1 本の時間軸で見る自作アプリ。kowwwwji/dayo）
-#   下段 = 左 X（Chrome の PWA）／ 右 ミュージックのミニプレーヤー
-#   （ミニプレーヤーは幅 320〜600px しか取れないため、ミニプレーヤーの幅を固定して残りを X に渡す）
+# WS3（縦置き PL2390）を既定配置に組み直す。配置は PC ごとに違う（下の ROWS が正）。
+# Dayo は予定と Todo を 1 本の時間軸で見る自作アプリ（kowwwwji/dayo）。
 # 予定は常時見えるよう tiles に置く。ドキュメント参照は WS3 全面で見るため段に組み込まない
 # （WS3 へ送った窓は floating のまま残るので、fullscreen で全面にする）。
 #
@@ -34,9 +32,26 @@ TMP_WS="ws${WS}-rebuild"
 # 幅は inner gap の半分（5px）を含めて数えられるため、実際の窓幅は指定より 5px 狭くなる。
 # `bundle-id@タイトル` でタイトルが一致する窓に絞れる（同じアプリの複数窓から 1 つを選ぶとき用）。
 # タイトルは拡張正規表現の部分一致で、表示言語で変わるため `|` で併記する（`:` `+` 空白は使えない）
-# X は Chrome の PWA。bundle id 末尾の app id は起動 URL から決まるため、どの PC で入れても同じになる
-ROWS='com.kowwwwji.Dayo
+#
+# 配置は machine ラベル（DOTFILES_HOST。Brewfile の出し分けと同じもの）で選ぶ。
+# aerospace は launchd から起動され zsh の設定を通らないため、環境変数には載っていない。
+# 定義元の ~/.zsh/local.zsh から直接読む（手で実行したときは環境変数が先に効く）。
+HOST=${DOTFILES_HOST:-$(sed -n 's/^[[:space:]]*export DOTFILES_HOST=["'\'']*\([A-Za-z0-9_-]*\).*/\1/p' "$HOME/.zsh/local.zsh" 2>/dev/null | tail -n 1)}
+case $HOST in
+  work)
+    # 上段 Dayo ／ 下段 ミュージック（通常のウィンドウ。ミニプレーヤーも開いていると
+    # 同じ bundle id で先に拾われうるため、タイトルの完全一致で絞る）
+    ROWS='com.kowwwwji.Dayo
+com.apple.Music@^(ミュージック|Music)$'
+    ;;
+  *)
+    # 上段 Dayo ／ 下段 左 X・右 ミュージックのミニプレーヤー
+    # （ミニプレーヤーは幅 320〜600px しか取れないため、その幅を固定して残りを X に渡す）
+    # X は Chrome の PWA。bundle id 末尾の app id は起動 URL から決まるため、どの PC で入れても同じになる
+    ROWS='com.kowwwwji.Dayo
 com.google.Chrome.app.lodlkdfmihgonocnmddehnfgiljnadcf com.apple.Music@ミニプレーヤー|MiniPlayer:349'
+    ;;
+esac
 
 # $1 = bundle-id[@タイトル]
 win_id() {
