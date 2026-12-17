@@ -120,6 +120,12 @@ chezmoi の自動変換ではなく、`dot_claude/` を明示的に `~/.claude/`
 machine固有のものをここに書かない。なお `~/.claude/settings.local.json` は **Claude Code に読み込まれない**
 （local settings はプロジェクトレベル `.claude/settings.local.json` のみ。ユーザーレベルは実測で不読を確認済み）。
 
+PC ごとに挙動を変えるだけ（秘匿・絶対パスを含まない）なら、local ファイルを増やさず
+machine ラベル `DOTFILES_HOST`（`~/.zsh/local.zsh` で export。work / personal）で
+リポジトリ内で分岐する（例: `Brewfile.$DOTFILES_HOST`、`ws3-layout.sh`）。
+launchd 起動のもの（aerospace / sketchybar）には zsh の環境変数が渡らないため、
+そこから呼ぶスクリプトは `local.zsh` を直接読む。
+
 ## 補助スクリプトの方針（原則3の具体）
 
 statusline や tmux の git 表示などは、**外部バイナリに依存しない POSIX sh スクリプト**で書く
